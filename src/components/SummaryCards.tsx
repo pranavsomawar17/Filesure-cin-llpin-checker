@@ -1,56 +1,109 @@
 import type { BatchSummary } from "../types";
+import type { EntityFilterValue, StatusFilterValue } from "./ResultsTable";
 
 interface SummaryCardsProps {
   summary: BatchSummary;
+  statusFilter: StatusFilterValue;
+  entityFilter: EntityFilterValue;
+  onSelectCard: (
+    nextStatus: StatusFilterValue,
+    nextEntity: EntityFilterValue,
+  ) => void;
 }
 
-export function SummaryCards({ summary }: SummaryCardsProps) {
-  const cards = [
+export function SummaryCards({
+  summary,
+  statusFilter,
+  entityFilter,
+  onSelectCard,
+}: SummaryCardsProps) {
+  const cards: Array<{
+    label: string;
+    value: number;
+    cardClass: string;
+    activeRingClass: string;
+    valueClass: string;
+    isActive: boolean;
+    nextStatus: StatusFilterValue;
+    nextEntity: EntityFilterValue;
+  }> = [
     {
       label: "Total submitted",
       value: summary.total,
-      cardClass: "border-slate-200 bg-white",
+      cardClass: "border-slate-200 bg-white hover:border-slate-300",
+      activeRingClass: "border-[#0F294A] bg-slate-50 ring-2 ring-[#0F294A]/20",
       valueClass: "text-slate-900",
+      isActive: statusFilter === "ALL" && entityFilter === "ALL",
+      nextStatus: "ALL",
+      nextEntity: "ALL",
     },
     {
       label: "Valid",
       value: summary.valid,
-      cardClass: "border-emerald-200 bg-emerald-50/60",
+      cardClass: "border-emerald-200 bg-emerald-50/60 hover:border-emerald-300",
+      activeRingClass: "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500/25",
       valueClass: "text-emerald-800",
+      isActive: statusFilter === "VALID" && entityFilter === "ALL",
+      nextStatus: statusFilter === "VALID" ? "ALL" : "VALID",
+      nextEntity: "ALL",
     },
     {
       label: "Invalid",
       value: summary.invalid,
-      cardClass: "border-rose-200 bg-rose-50/60",
+      cardClass: "border-rose-200 bg-rose-50/60 hover:border-rose-300",
+      activeRingClass: "border-rose-600 bg-rose-50 ring-2 ring-rose-500/25",
       valueClass: "text-rose-800",
+      isActive: statusFilter === "INVALID" && entityFilter === "ALL",
+      nextStatus: statusFilter === "INVALID" ? "ALL" : "INVALID",
+      nextEntity: "ALL",
     },
     {
       label: "Unrecognised codes",
       value: summary.unrecognised,
-      cardClass: "border-amber-200 bg-amber-50/70",
+      cardClass: "border-amber-200 bg-amber-50/70 hover:border-amber-300",
+      activeRingClass: "border-amber-600 bg-amber-50 ring-2 ring-amber-500/25",
       valueClass: "text-amber-900",
+      isActive: statusFilter === "UNRECOGNISED_CODE" && entityFilter === "ALL",
+      nextStatus: statusFilter === "UNRECOGNISED_CODE" ? "ALL" : "UNRECOGNISED_CODE",
+      nextEntity: "ALL",
     },
     {
       label: "Companies (CIN)",
       value: summary.companies,
-      cardClass: "border-slate-200 bg-white",
+      cardClass: "border-slate-200 bg-white hover:border-slate-300",
+      activeRingClass: "border-[#0F294A] bg-slate-50 ring-2 ring-[#0F294A]/20",
       valueClass: "text-[#0F294A]",
+      isActive: entityFilter === "COMPANY" && statusFilter === "ALL",
+      nextStatus: "ALL",
+      nextEntity: entityFilter === "COMPANY" ? "ALL" : "COMPANY",
     },
     {
       label: "LLPs (LLPIN)",
       value: summary.llps,
-      cardClass: "border-slate-200 bg-white",
+      cardClass: "border-slate-200 bg-white hover:border-slate-300",
+      activeRingClass: "border-[#0F294A] bg-slate-50 ring-2 ring-[#0F294A]/20",
       valueClass: "text-[#0F294A]",
+      isActive: entityFilter === "LLP" && statusFilter === "ALL",
+      nextStatus: "ALL",
+      nextEntity: entityFilter === "LLP" ? "ALL" : "LLP",
     },
   ];
 
   return (
     <section aria-label="Validation summary">
+      <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+        <span>Tap or click a summary card to filter results</span>
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {cards.map((card) => (
-          <div
+          <button
             key={card.label}
-            className={`rounded-xl border p-4 shadow-2xs ${card.cardClass}`}
+            type="button"
+            aria-pressed={card.isActive}
+            onClick={() => onSelectCard(card.nextStatus, card.nextEntity)}
+            className={`min-h-[76px] rounded-xl border p-3.5 text-left shadow-2xs transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A] sm:p-4 ${
+              card.isActive ? card.activeRingClass : card.cardClass
+            }`}
           >
             <div className="text-xs font-medium text-slate-600">
               {card.label}
@@ -60,7 +113,7 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
             >
               {card.value.toLocaleString()}
             </div>
-          </div>
+          </button>
         ))}
       </div>
     </section>

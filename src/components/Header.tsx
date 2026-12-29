@@ -40,7 +40,7 @@ export function Header() {
           <div
             role="note"
             aria-label="Validation scope disclaimer"
-            className="flex items-start gap-2.5 rounded-lg border border-amber-300/35 bg-amber-400/15 px-3.5 py-2.5 text-xs leading-relaxed text-amber-100 lg:max-w-md"
+            className="flex items-start gap-2 rounded-lg border border-amber-300/35 bg-amber-400/15 px-3 py-2 text-[11px] leading-relaxed text-amber-100 sm:gap-2.5 sm:px-3.5 sm:py-2.5 sm:text-xs lg:max-w-md"
           >
             <ShieldAlert
               className="mt-0.5 h-4 w-4 shrink-0 text-amber-300"

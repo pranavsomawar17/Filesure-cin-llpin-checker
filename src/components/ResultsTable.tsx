@@ -42,6 +42,8 @@ interface ResultsTableProps {
   onExportJson: () => void;
   onInspect: (result: ValidationResult, trigger: HTMLButtonElement | null) => void;
   onValidateAnother: () => void;
+  isFiltered?: boolean;
+  exportCount?: number;
 }
 
 function getRowKey(result: ValidationResult): string {
@@ -72,10 +74,13 @@ export function ResultsTable({
   onExportJson,
   onInspect,
   onValidateAnother,
+  isFiltered = false,
+  exportCount,
 }: ResultsTableProps) {
   const startItem =
     filteredResults.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, filteredResults.length);
+  const resolvedExportCount = exportCount ?? results.length;
 
   return (
     <section
@@ -86,9 +91,16 @@ export function ResultsTable({
       <div className="border-b border-slate-200 p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Results ({results.length.toLocaleString()})
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-slate-900">
+                Results ({results.length.toLocaleString()})
+              </h2>
+              {isFiltered && (
+                <span className="rounded-full bg-[#0F294A]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F294A]">
+                  Exporting {resolvedExportCount.toLocaleString()} filtered
+                </span>
+              )}
+            </div>
             <p className="mt-0.5 text-xs text-slate-600">
               Showing {startItem.toLocaleString()}–{endItem.toLocaleString()} of{" "}
               {filteredResults.length.toLocaleString()} matching{" "}

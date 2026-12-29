@@ -90,6 +90,7 @@ export default function App() {
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const modalTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const resultsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const { nonEmptyLineCount, overlongLineCount } = useMemo(
     () => countInputMetrics(inputText),
@@ -130,6 +131,14 @@ export default function App() {
       setAnnouncement(
         `Validated ${batchResult.summary.total} identifiers: ${batchResult.summary.valid} valid, ${batchResult.summary.invalid} invalid.`,
       );
+      window.setTimeout(() => {
+        if (typeof resultsSectionRef.current?.scrollIntoView === "function") {
+          resultsSectionRef.current.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }
+      }, 40);
     };
 
     if (lineCount >= 250) {
@@ -403,35 +412,61 @@ export default function App() {
     }
   }, [response]);
 
+  const isFiltered =
+    statusFilter !== "ALL" ||
+    entityFilter !== "ALL" ||
+    searchQuery.trim().length > 0;
+
+  const handleSelectSummaryCard = useCallback(
+    (nextStatus: StatusFilterValue, nextEntity: EntityFilterValue) => {
+      setStatusFilter(nextStatus);
+      setEntityFilter(nextEntity);
+      setCurrentPage(1);
+    },
+    [],
+  );
+
   const handleExportCsv = useCallback(() => {
-    if (!response || response.results.length === 0) {
+    if (!response) {
       return;
     }
-    downloadResultsCsv(response.results);
+    const exportRows = isFiltered ? filteredResults : response.results;
+    if (exportRows.length === 0) {
+      return;
+    }
+    downloadResultsCsv(exportRows);
     setAnnouncement(
-      `Exported ${response.results.length} validation results to CSV.`,
+      `Exported ${exportRows.length} validation results to CSV.`,
     );
-  }, [response]);
+  }, [response, isFiltered, filteredResults]);
 
   const handleExportXlsx = useCallback(async () => {
-    if (!response || response.results.length === 0) {
+    if (!response) {
       return;
     }
-    await downloadResultsXlsx(response);
+    const exportRows = isFiltered ? filteredResults : response.results;
+    if (exportRows.length === 0) {
+      return;
+    }
+    await downloadResultsXlsx({ ...response, results: exportRows });
     setAnnouncement(
-      `Exported ${response.results.length} validation results to Excel.`,
+      `Exported ${exportRows.length} validation results to Excel.`,
     );
-  }, [response]);
+  }, [response, isFiltered, filteredResults]);
 
   const handleExportJson = useCallback(() => {
-    if (!response || response.results.length === 0) {
+    if (!response) {
       return;
     }
-    downloadResultsJson(response);
+    const exportRows = isFiltered ? filteredResults : response.results;
+    if (exportRows.length === 0) {
+      return;
+    }
+    downloadResultsJson({ ...response, results: exportRows });
     setAnnouncement(
-      `Exported ${response.results.length} validation results to JSON.`,
+      `Exported ${exportRows.length} validation results to JSON.`,
     );
-  }, [response]);
+  }, [response, isFiltered, filteredResults]);
 
   const handleInspect = useCallback(
     (result: ValidationResult, trigger: HTMLButtonElement | null) => {
@@ -490,8 +525,13 @@ export default function App() {
         />
 
         {response ? (
-          <div className="space-y-6">
-            <SummaryCards summary={response.summary} />
+          <div ref={resultsSectionRef} className="space-y-6 scroll-mt-4">
+            <SummaryCards
+              summary={response.summary}
+              statusFilter={statusFilter}
+              entityFilter={entityFilter}
+              onSelectCard={handleSelectSummaryCard}
+            />
             <ResultsTable
               results={response.results}
               filteredResults={filteredResults}
@@ -516,6 +556,8 @@ export default function App() {
               onExportJson={handleExportJson}
               onInspect={handleInspect}
               onValidateAnother={handleValidateAnother}
+              isFiltered={isFiltered}
+              exportCount={isFiltered ? filteredResults.length : response.results.length}
             />
           </div>
         ) : (

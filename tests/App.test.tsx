@@ -90,8 +90,9 @@ describe("App integration", () => {
       })[0],
     );
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("17110")).toBeInTheDocument();
-    expect(within(dialog).getByText("019786")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("CIN structure breakdown")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("17110").length).toBeGreaterThanOrEqual(2);
+    expect(within(dialog).getAllByText("019786").length).toBeGreaterThanOrEqual(2);
     await user.click(
       within(dialog).getByRole("button", { name: /Close detail dialog/i }),
     );
@@ -214,5 +215,33 @@ describe("App integration", () => {
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent(/5,000/);
+  });
+
+  it("supports clicking summary cards to filter and Ctrl+Enter to validate", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const textarea = screen.getByLabelText(
+      /Corporate identifiers \(one per line\)/i,
+    );
+    await user.type(textarea, "L17110MH1973PLC019786\nAAA-12AB");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    const summary = screen.getByRole("region", { name: /Validation summary/i });
+    const invalidCard = within(summary)
+      .getByText("Invalid")
+      .closest("button") as HTMLButtonElement;
+    await user.click(invalidCard);
+
+    expect(screen.getByText(/Exporting 1 filtered/i)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1–1 of 1 matching/i)).toBeInTheDocument();
+
+    const totalCard = within(summary)
+      .getByText("Total submitted")
+      .closest("button") as HTMLButtonElement;
+    await user.click(totalCard);
+
+    expect(screen.queryByText(/Exporting 1 filtered/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Showing 1–2 of 2 matching/i)).toBeInTheDocument();
   });
 });

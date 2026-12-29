@@ -169,8 +169,17 @@ export function InputPanel({
           rows={7}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+              e.preventDefault();
+              if (!isProcessing && !isImportingFile) {
+                onValidate();
+              }
+            }
+          }}
           spellCheck={false}
           autoCapitalize="characters"
+          aria-keyshortcuts="Control+Enter Meta+Enter"
           aria-invalid={Boolean(errorMessage) || isOverBatchLimit}
           aria-describedby={
             errorMessage ? "identifier-help identifier-error" : "identifier-help"
@@ -311,7 +320,10 @@ export function InputPanel({
             ) : (
               <>
                 <CheckSquare className="h-4 w-4" aria-hidden="true" />
-                Validate identifiers
+                <span>Validate identifiers</span>
+                <kbd className="hidden rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-100 sm:inline">
+                  Ctrl+↵
+                </kbd>
               </>
             )}
           </button>

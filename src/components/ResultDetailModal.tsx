@@ -19,6 +19,7 @@ export function ResultDetailModal({
   onClose,
 }: ResultDetailModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!result) {
@@ -30,6 +31,27 @@ export function ResultDetailModal({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
+        return;
+      }
+
+      if (event.key === "Tab" && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusable.length === 0) {
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -40,9 +62,21 @@ export function ResultDetailModal({
     return null;
   }
 
+  const cinSegments =
+    result.entityType === "COMPANY" && result.identifier.length === 21
+      ? [
+          { label: "Listing", value: result.identifier.slice(0, 1), field: "listingStatus" },
+          { label: "NIC", value: result.identifier.slice(1, 6), field: "industryCode" },
+          { label: "State", value: result.identifier.slice(6, 8), field: "stateCode" },
+          { label: "Year", value: result.identifier.slice(8, 12), field: "incorporationYear" },
+          { label: "Type", value: result.identifier.slice(12, 15), field: "companyTypeCode" },
+          { label: "RoC No.", value: result.identifier.slice(15, 21), field: "registrationNumber" },
+        ]
+      : null;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -50,10 +84,11 @@ export function ResultDetailModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="detail-modal-title"
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white shadow-xl sm:max-h-[90dvh] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
           <div className="min-w-0">
@@ -107,6 +142,47 @@ export function ResultDetailModal({
                 This identifier failed validation. Independently valid segments
                 below are displayed for diagnostic clarity and do not establish
                 a valid CIN.
+              </div>
+            </div>
+          )}
+
+          {cinSegments && (
+            <div aria-label="CIN structure breakdown">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Segment Breakdown
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {cinSegments.map((seg) => {
+                  const fieldIssues = result.issues.filter(
+                    (i) => i.field === seg.field,
+                  );
+                  const hasError = fieldIssues.some(
+                    (i) => i.category !== "REFERENCE",
+                  );
+                  const hasWarning =
+                    !hasError &&
+                    fieldIssues.some((i) => i.category === "REFERENCE");
+
+                  const toneClass = hasError
+                    ? "border-rose-300 bg-rose-50 text-rose-900"
+                    : hasWarning
+                      ? "border-amber-300 bg-amber-50 text-amber-900"
+                      : "border-emerald-200 bg-emerald-50/70 text-emerald-950";
+
+                  return (
+                    <div
+                      key={seg.field}
+                      className={`rounded-lg border px-2 py-2 text-center ${toneClass}`}
+                    >
+                      <div className="font-mono text-sm font-bold tracking-wider">
+                        {seg.value}
+                      </div>
+                      <div className="mt-0.5 text-[11px] font-medium opacity-80">
+                        {seg.label}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
