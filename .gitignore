@@ -30,3 +30,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Local assistant skills (not needed for submission/deployment)
+skills/
+
