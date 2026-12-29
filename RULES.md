@@ -9,8 +9,8 @@ The objective is to build a correct, maintainable, professional and reliable app
 
 2. General Development Rules
 Read PRD.md before implementing any feature.
-Read Architecture.md before creating the project structure.
-Follow this Rules.md document throughout development.
+Read ARCHITECTURE.md before creating the project structure.
+Follow this RULES.md document throughout development.
 Do not introduce features outside the agreed scope without approval.
 Do not overengineer the application.
 Prioritise correctness over visual effects.
