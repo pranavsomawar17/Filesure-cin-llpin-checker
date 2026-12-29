@@ -1,0 +1,125 @@
+import { Check, Copy, Eye } from "lucide-react";
+import type { ValidationResult } from "../types";
+import { ErrorList } from "./ErrorList";
+import { EntityBadge, ValidationBadge } from "./ValidationBadge";
+
+interface ResultCardProps {
+  result: ValidationResult;
+  isCopied: boolean;
+  onCopy: (result: ValidationResult) => void;
+  onInspect: (result: ValidationResult, trigger: HTMLButtonElement | null) => void;
+}
+
+export function ResultCard({
+  result,
+  isCopied,
+  onCopy,
+  onInspect,
+}: ResultCardProps) {
+  const isLlp = result.entityType === "LLP";
+
+  return (
+    <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] font-medium text-slate-500">
+            Line {result.lineNumber}
+          </div>
+          <div className="mt-0.5 font-mono text-sm font-semibold text-slate-900 break-all">
+            {result.original}
+          </div>
+          {result.original !== result.identifier && (
+            <div className="mt-0.5 font-mono text-xs text-slate-500 break-all">
+              Normalized: {result.identifier}
+            </div>
+          )}
+        </div>
+        <ValidationBadge
+          status={result.status}
+          isPartialDecoding={result.isPartialDecoding}
+        />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <EntityBadge entityType={result.entityType} />
+      </div>
+
+      {result.entityType === "COMPANY" && (
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-slate-50 p-3 text-xs">
+          <div className="min-w-0">
+            <dt className="text-slate-500">Listing</dt>
+            <dd className="font-medium text-slate-900">
+              {result.listingStatus ?? "Unavailable"}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-slate-500">Year</dt>
+            <dd className="font-medium tabular-nums text-slate-900">
+              {result.incorporationYear ?? "Unavailable"}
+            </dd>
+          </div>
+          <div className="min-w-0 col-span-2">
+            <dt className="text-slate-500">State / UT</dt>
+            <dd className="font-medium text-slate-900 break-words">
+              {result.stateName
+                ? `${result.stateName} (${result.stateCode})`
+                : result.stateCode
+                  ? `Unrecognised (${result.stateCode})`
+                  : "Unavailable"}
+            </dd>
+          </div>
+          <div className="min-w-0 col-span-2">
+            <dt className="text-slate-500">Company type</dt>
+            <dd className="font-medium text-slate-900 break-words">
+              {result.companyTypeName
+                ? `${result.companyTypeName} (${result.companyTypeCode})`
+                : result.companyTypeCode
+                  ? `Unrecognised (${result.companyTypeCode})`
+                  : "Unavailable"}
+            </dd>
+          </div>
+        </dl>
+      )}
+
+      {isLlp && result.llpinExplanation && (
+        <p className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-600">
+          {result.llpinExplanation}
+        </p>
+      )}
+
+      <div className="mt-3 border-t border-slate-100 pt-3">
+        <ErrorList issues={result.issues} compact />
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={(e) => onInspect(result, e.currentTarget)}
+          aria-label={`Inspect details for ${result.original}`}
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          Inspect details
+        </button>
+        <button
+          type="button"
+          onClick={() => onCopy(result)}
+          aria-label={`Copy result for ${result.original}`}
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+        >
+          {isCopied ? (
+            <>
+              <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              Copy result
+            </>
+          )}
+        </button>
+      </div>
+    </article>
+  );
+}

@@ -1,0 +1,170 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import App from "../src/App";
+import { MANDATORY_DISCLAIMER } from "../src/constants/validationMessages";
+
+describe("App integration", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders mandatory disclaimer, accessible input, and empty state", () => {
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", { name: /FileSure CIN & LLPIN Checker/i }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(MANDATORY_DISCLAIMER).length).toBeGreaterThanOrEqual(
+      1,
+    );
+    expect(
+      screen.getByLabelText(/Corporate identifiers \(one per line\)/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Validate and decode Indian CINs and LLPINs/i),
+    ).toBeInTheDocument();
+  });
+
+  it("handles empty submission gracefully without crashing", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      screen.getByRole("button", { name: /Validate identifiers/i }),
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Enter at least one CIN or LLPIN to validate/i,
+    );
+  });
+
+  it("validates mixed batch, renders summary and decoded results, and supports modal, search, copy, CSV export, and clear", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const createObjectURL = vi.fn().mockReturnValue("blob:test-csv");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", {
+      value: createObjectURL,
+      configurable: true,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      value: revokeObjectURL,
+      configurable: true,
+    });
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    render(<App />);
+
+    const textarea = screen.getByLabelText(
+      /Corporate identifiers \(one per line\)/i,
+    );
+    await user.type(
+      textarea,
+      "L17110MH1973PLC019786\nAAA-1234\nX17A10ZZ1973XYZ01978A",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Validate identifiers/i }),
+    );
+
+    const summary = screen.getByRole("region", { name: /Validation summary/i });
+    expect(within(summary).getByText("Total submitted").parentElement).toHaveTextContent("3");
+    expect(within(summary).getByText("Valid").parentElement).toHaveTextContent("2");
+    expect(within(summary).getByText("Invalid").parentElement).toHaveTextContent("1");
+    expect(within(summary).getByText("Companies (CIN)").parentElement).toHaveTextContent("2");
+    expect(within(summary).getByText("LLPs (LLPIN)").parentElement).toHaveTextContent("1");
+
+    expect(screen.getAllByText("Maharashtra").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Partial info").length).toBeGreaterThanOrEqual(1);
+
+    await user.click(
+      screen.getAllByRole("button", {
+        name: /Inspect details for L17110MH1973PLC019786/i,
+      })[0],
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("17110")).toBeInTheDocument();
+    expect(within(dialog).getByText("019786")).toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("button", { name: /Close detail dialog/i }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getAllByRole("button", {
+        name: /Copy result for L17110MH1973PLC019786/i,
+      })[0],
+    );
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText.mock.calls[0][0]).toContain("L17110MH1973PLC019786");
+
+    await user.click(screen.getByRole("button", { name: /Copy summary/i }));
+    expect(writeText).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole("button", { name: /Export CSV/i }));
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:test-csv");
+
+    await user.selectOptions(
+      screen.getByLabelText(/Filter by validation status/i),
+      "INVALID",
+    );
+    expect(screen.getByText(/Showing 1–1 of 1 matching/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Clear input/i }));
+    expect(
+      screen.getByText(/Validate and decode Indian CINs and LLPINs/i),
+    ).toBeInTheDocument();
+  });
+
+  it("loads sample batch, validates all 7 entries, and closes modal on Escape", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      screen.getByRole("button", { name: /Load sample batch/i }),
+    );
+
+    const summary = screen.getByRole("region", { name: /Validation summary/i });
+    expect(within(summary).getByText("Total submitted").parentElement).toHaveTextContent("7");
+    expect(within(summary).getByText("Valid").parentElement).toHaveTextContent("4");
+    expect(within(summary).getByText("Invalid").parentElement).toHaveTextContent("3");
+    expect(within(summary).getByText("Unrecognised codes").parentElement).toHaveTextContent("1");
+    expect(within(summary).getByText("Companies (CIN)").parentElement).toHaveTextContent("5");
+    expect(within(summary).getByText("LLPs (LLPIN)").parentElement).toHaveTextContent("2");
+
+    await user.click(
+      screen.getAllByRole("button", {
+        name: /Inspect details for L17110MH1973PLC019786/i,
+      })[0],
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("enforces the 5,000 identifier limit cleanly", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const textarea = screen.getByLabelText(
+      /Corporate identifiers \(one per line\)/i,
+    ) as HTMLTextAreaElement;
+    const oversized = Array.from({ length: 5001 }, () => "AAA-1234").join("\n");
+    await user.click(textarea);
+    await user.paste(oversized);
+    await user.click(
+      screen.getByRole("button", { name: /Validate identifiers/i }),
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/5,000/);
+  });
+});

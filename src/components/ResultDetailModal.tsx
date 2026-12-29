@@ -1,0 +1,241 @@
+import { AlertTriangle, Check, Copy, Info, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { MANDATORY_DISCLAIMER } from "../constants/validationMessages";
+import type { ValidationResult } from "../types";
+import { ErrorList } from "./ErrorList";
+import { EntityBadge, ValidationBadge } from "./ValidationBadge";
+
+interface ResultDetailModalProps {
+  result: ValidationResult | null;
+  isCopied: boolean;
+  onCopy: (result: ValidationResult) => void;
+  onClose: () => void;
+}
+
+export function ResultDetailModal({
+  result,
+  isCopied,
+  onCopy,
+  onClose,
+}: ResultDetailModalProps) {
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!result) {
+      return;
+    }
+
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [result, onClose]);
+
+  if (!result) {
+    return null;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="detail-modal-title"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-xl"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500">
+              Line {result.lineNumber} inspection
+            </div>
+            <h2
+              id="detail-modal-title"
+              className="mt-0.5 font-mono text-base font-semibold text-slate-900 break-all sm:text-lg"
+            >
+              {result.identifier}
+            </h2>
+            {result.original !== result.identifier && (
+              <div className="mt-0.5 font-mono text-xs text-slate-500 break-all">
+                Original input: {result.original}
+              </div>
+            )}
+          </div>
+
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close detail dialog"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <ValidationBadge
+              status={result.status}
+              isPartialDecoding={result.isPartialDecoding}
+            />
+            <EntityBadge entityType={result.entityType} />
+          </div>
+
+          {result.isPartialDecoding && (
+            <div
+              role="note"
+              className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                aria-hidden="true"
+              />
+              <div>
+                <span className="font-semibold">Partial information only: </span>
+                This identifier failed validation. Independently valid segments
+                below are displayed for diagnostic clarity and do not establish
+                a valid CIN.
+              </div>
+            </div>
+          )}
+
+          {result.entityType === "COMPANY" && (
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                CIN Decoded Segments
+              </h3>
+              <dl className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <dt className="text-xs text-slate-500">
+                    1. Listing status (Pos 1)
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-slate-900">
+                    {result.listingStatus
+                      ? `${result.listingStatus} (${result.listingStatusCode})`
+                      : "Unavailable"}
+                  </dd>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <dt className="text-xs text-slate-500">
+                    2. Industry code (Pos 2–6)
+                  </dt>
+                  <dd className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                    {result.industryCode ?? "Unavailable"}
+                  </dd>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <dt className="text-xs text-slate-500">
+                    3. State / UT or RoC (Pos 7–8)
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-slate-900">
+                    {result.stateName
+                      ? `${result.stateName} (${result.stateCode})`
+                      : result.stateCode
+                        ? `Unrecognised code (${result.stateCode})`
+                        : "Unavailable"}
+                  </dd>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <dt className="text-xs text-slate-500">
+                    4. Incorporation year (Pos 9–12)
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold tabular-nums text-slate-900">
+                    {result.incorporationYear ?? "Unavailable"}
+                  </dd>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:col-span-2">
+                  <dt className="text-xs text-slate-500">
+                    5. Company type (Pos 13–15)
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-slate-900">
+                    {result.companyTypeName
+                      ? `${result.companyTypeName} (${result.companyTypeCode})`
+                      : result.companyTypeCode
+                        ? `Unrecognised code (${result.companyTypeCode})`
+                        : "Unavailable"}
+                  </dd>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:col-span-2">
+                  <dt className="text-xs text-slate-500">
+                    6. ROC registration number (Pos 16–21)
+                  </dt>
+                  <dd className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                    {result.registrationNumber ?? "Unavailable"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          )}
+
+          {result.entityType === "LLP" && result.llpinExplanation && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700">
+              <div className="font-semibold text-slate-900">
+                LLPIN Format Details
+              </div>
+              <p className="mt-1">{result.llpinExplanation}</p>
+            </div>
+          )}
+
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Validation Issues
+            </h3>
+            <div className="mt-2 rounded-lg border border-slate-200 bg-white p-3.5">
+              <ErrorList issues={result.issues} />
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2 rounded-lg bg-slate-100 px-3.5 py-2.5 text-xs text-slate-600">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <span>{MANDATORY_DISCLAIMER}</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 px-5 py-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => onCopy(result)}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+          >
+            {isCopied ? (
+              <>
+                <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                Copy details
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#0F294A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A66] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
