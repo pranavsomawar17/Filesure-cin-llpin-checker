@@ -5,6 +5,8 @@ import {
   Copy,
   Download,
   Eye,
+  FileJson,
+  FileSpreadsheet,
   PlusCircle,
   Search,
 } from "lucide-react";
@@ -36,6 +38,8 @@ interface ResultsTableProps {
   onCopyRow: (result: ValidationResult) => void;
   onCopySummary: () => void;
   onExportCsv: () => void;
+  onExportXlsx: () => void;
+  onExportJson: () => void;
   onInspect: (result: ValidationResult, trigger: HTMLButtonElement | null) => void;
   onValidateAnother: () => void;
 }
@@ -64,6 +68,8 @@ export function ResultsTable({
   onCopyRow,
   onCopySummary,
   onExportCsv,
+  onExportXlsx,
+  onExportJson,
   onInspect,
   onValidateAnother,
 }: ResultsTableProps) {
@@ -116,6 +122,24 @@ export function ResultsTable({
                   Copy summary
                 </>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onExportJson}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+            >
+              <FileJson className="h-4 w-4 text-slate-600" aria-hidden="true" />
+              Export JSON
+            </button>
+
+            <button
+              type="button"
+              onClick={onExportXlsx}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              Export Excel
             </button>
 
             <button

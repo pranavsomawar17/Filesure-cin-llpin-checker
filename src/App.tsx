@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { EmptyState } from "./components/EmptyState";
 import { Header } from "./components/Header";
-import { InputPanel } from "./components/InputPanel";
+import { InputPanel, type ImportedSourceInfo } from "./components/InputPanel";
 import { ResultDetailModal } from "./components/ResultDetailModal";
 import {
   ResultsTable,
@@ -20,7 +20,14 @@ import {
   formatBatchSummaryForClipboard,
   formatResultForClipboard,
 } from "./utils/clipboard";
-import { downloadResultsCsv } from "./utils/csvExport";
+import { downloadResultsCsv, downloadResultsJson } from "./utils/csvExport";
+import {
+  extractIdentifiersFromSheet,
+  suggestColumnAndHeader,
+  type ParsedImportFile,
+} from "./utils/delimitedParser";
+import { downloadResultsXlsx } from "./utils/excelExport";
+import { parseImportFile } from "./utils/fileImport";
 
 const PAGE_SIZE = 50;
 
@@ -72,6 +79,14 @@ export default function App() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [copiedBatch, setCopiedBatch] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [isImportingFile, setIsImportingFile] = useState(false);
+  const [parsedImport, setParsedImport] = useState<ParsedImportFile | null>(
+    null,
+  );
+  const [selectedSheetIndex, setSelectedSheetIndex] = useState(0);
+  const [selectedColumnIndex, setSelectedColumnIndex] = useState(0);
+  const [importHasHeader, setImportHasHeader] = useState(false);
+  const [extractedImportCount, setExtractedImportCount] = useState(0);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const modalTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -132,6 +147,8 @@ export default function App() {
     setInputText("");
     setResponse(null);
     setInputError(undefined);
+    setParsedImport(null);
+    setExtractedImportCount(0);
     setSearchQuery("");
     setStatusFilter("ALL");
     setEntityFilter("ALL");
@@ -142,10 +159,145 @@ export default function App() {
   }, []);
 
   const handleLoadSample = useCallback(() => {
+    setParsedImport(null);
+    setExtractedImportCount(0);
     setInputText(SAMPLE_IDENTIFIERS);
     setInputError(undefined);
     runValidation(SAMPLE_IDENTIFIERS);
   }, [runValidation]);
+
+  const applyImportSelection = useCallback(
+    (
+      parsed: ParsedImportFile,
+      sheetIdx: number,
+      colIdx: number,
+      hasHeader: boolean,
+    ) => {
+      const sheet = parsed.sheets[sheetIdx];
+      if (!sheet) {
+        return;
+      }
+      const extracted = extractIdentifiersFromSheet(sheet, colIdx, hasHeader);
+      const joined = extracted.join("\n");
+      setSelectedSheetIndex(sheetIdx);
+      setSelectedColumnIndex(colIdx);
+      setImportHasHeader(hasHeader);
+      setExtractedImportCount(extracted.length);
+      setInputText(joined);
+
+      if (extracted.length === 0) {
+        setResponse(null);
+        setInputError(
+          `No identifiers found in "${parsed.fileName}" for the selected column.`,
+        );
+        return;
+      }
+
+      setInputError(undefined);
+      runValidation(joined);
+    },
+    [runValidation],
+  );
+
+  const handleFileSelect = useCallback(
+    async (file: File) => {
+      setIsImportingFile(true);
+      setInputError(undefined);
+      try {
+        const parsed = await parseImportFile(file);
+        setParsedImport(parsed);
+        applyImportSelection(
+          parsed,
+          parsed.defaultSheetIndex,
+          parsed.suggestedColumnIndex,
+          parsed.suggestedHasHeader,
+        );
+        setAnnouncement(`Loaded identifiers from ${file.name}.`);
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Unable to read the uploaded file.";
+        setParsedImport(null);
+        setInputError(msg);
+        setAnnouncement(msg);
+      } finally {
+        setIsImportingFile(false);
+      }
+    },
+    [applyImportSelection],
+  );
+
+  const handleImportSheetChange = useCallback(
+    (sheetIdx: number) => {
+      if (!parsedImport) {
+        return;
+      }
+      const sheet = parsedImport.sheets[sheetIdx];
+      if (!sheet) {
+        return;
+      }
+      const suggestion = suggestColumnAndHeader(sheet.rows);
+      applyImportSelection(
+        parsedImport,
+        sheetIdx,
+        suggestion.columnIndex,
+        suggestion.hasHeader,
+      );
+    },
+    [parsedImport, applyImportSelection],
+  );
+
+  const handleImportColumnChange = useCallback(
+    (colIdx: number) => {
+      if (!parsedImport) {
+        return;
+      }
+      applyImportSelection(
+        parsedImport,
+        selectedSheetIndex,
+        colIdx,
+        importHasHeader,
+      );
+    },
+    [parsedImport, selectedSheetIndex, importHasHeader, applyImportSelection],
+  );
+
+  const handleImportHeaderToggle = useCallback(
+    (hasHeader: boolean) => {
+      if (!parsedImport) {
+        return;
+      }
+      applyImportSelection(
+        parsedImport,
+        selectedSheetIndex,
+        selectedColumnIndex,
+        hasHeader,
+      );
+    },
+    [parsedImport, selectedSheetIndex, selectedColumnIndex, applyImportSelection],
+  );
+
+  const importedSourceInfo: ImportedSourceInfo | undefined = useMemo(() => {
+    if (!parsedImport) {
+      return undefined;
+    }
+    return {
+      fileName: parsedImport.fileName,
+      extractedCount: extractedImportCount,
+      sheets: parsedImport.sheets,
+      selectedSheetIndex,
+      selectedColumnIndex,
+      hasHeader: importHasHeader,
+      isTabular: parsedImport.format !== "txt",
+    };
+  }, [
+    parsedImport,
+    extractedImportCount,
+    selectedSheetIndex,
+    selectedColumnIndex,
+    importHasHeader,
+  ]);
 
   const handleValidateAnother = useCallback(() => {
     setInputText("");
@@ -261,6 +413,26 @@ export default function App() {
     );
   }, [response]);
 
+  const handleExportXlsx = useCallback(async () => {
+    if (!response || response.results.length === 0) {
+      return;
+    }
+    await downloadResultsXlsx(response);
+    setAnnouncement(
+      `Exported ${response.results.length} validation results to Excel.`,
+    );
+  }, [response]);
+
+  const handleExportJson = useCallback(() => {
+    if (!response || response.results.length === 0) {
+      return;
+    }
+    downloadResultsJson(response);
+    setAnnouncement(
+      `Exported ${response.results.length} validation results to JSON.`,
+    );
+  }, [response]);
+
   const handleInspect = useCallback(
     (result: ValidationResult, trigger: HTMLButtonElement | null) => {
       modalTriggerRef.current = trigger;
@@ -304,11 +476,17 @@ export default function App() {
           onValidate={handleValidate}
           onClear={handleClear}
           onLoadSample={handleLoadSample}
+          onFileSelect={handleFileSelect}
           isProcessing={isProcessing}
+          isImportingFile={isImportingFile}
           nonEmptyLineCount={nonEmptyLineCount}
           overlongLineCount={overlongLineCount}
           errorMessage={inputError}
           textareaRef={textareaRef}
+          importedSourceInfo={importedSourceInfo}
+          onImportSheetChange={handleImportSheetChange}
+          onImportColumnChange={handleImportColumnChange}
+          onImportHeaderToggle={handleImportHeaderToggle}
         />
 
         {response ? (
@@ -334,6 +512,8 @@ export default function App() {
               onCopyRow={handleCopyRow}
               onCopySummary={handleCopySummary}
               onExportCsv={handleExportCsv}
+              onExportXlsx={handleExportXlsx}
+              onExportJson={handleExportJson}
               onInspect={handleInspect}
               onValidateAnother={handleValidateAnother}
             />

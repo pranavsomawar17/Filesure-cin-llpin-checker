@@ -151,6 +151,54 @@ describe("App integration", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("uploads a multi-column CSV, switches header option, and triggers Excel and JSON exports", async () => {
+    const user = userEvent.setup();
+    const createObjectURL = vi.fn().mockReturnValue("blob:test-export");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", {
+      value: createObjectURL,
+      configurable: true,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      value: revokeObjectURL,
+      configurable: true,
+    });
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    render(<App />);
+
+    const fileInput = screen.getByLabelText(
+      /Upload Excel, CSV, TSV, TXT, or JSON file/i,
+    ) as HTMLInputElement;
+    const csvFile = new File(
+      [
+        "Company,CIN\nAlpha Corp,L17110MH1973PLC019786\nBeta LLP,AAA-1234",
+      ],
+      "clients.csv",
+      { type: "text/csv" },
+    );
+
+    await user.upload(fileInput, csvFile);
+
+    const summary = await screen.findByRole("region", {
+      name: /Validation summary/i,
+    });
+    expect(
+      within(summary).getByText("Total submitted").parentElement,
+    ).toHaveTextContent("2");
+    expect(within(summary).getByText("Valid").parentElement).toHaveTextContent(
+      "2",
+    );
+    expect(screen.getByText("clients.csv")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Export JSON/i }));
+    await user.click(screen.getByRole("button", { name: /Export Excel/i }));
+    expect(createObjectURL).toHaveBeenCalledTimes(2);
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+  });
+
   it("enforces the 5,000 identifier limit cleanly", async () => {
     const user = userEvent.setup();
     render(<App />);

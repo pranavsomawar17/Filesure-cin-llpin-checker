@@ -1,4 +1,20 @@
-import type { ValidationResult } from "../types";
+import { MANDATORY_DISCLAIMER } from "../constants/validationMessages";
+import type { BatchValidationResponse, ValidationResult } from "../types";
+
+/**
+ * Triggers a client-side download for any generated Blob.
+ */
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 const FORMULA_INJECTION_PREFIX = /^[\s]*[=+\-@\t\r]/;
 const NEEDS_CSV_QUOTES = /[",\n\r]/;
@@ -108,14 +124,32 @@ export function downloadResultsCsv(
 ): void {
   const csvContent = buildResultsCsv(results);
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
+  triggerBlobDownload(blob, filename);
+}
 
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+/**
+ * Serializes the batch validation output as formatted JSON including the
+ * mandatory format-only disclaimer.
+ */
+export function buildResultsJson(response: BatchValidationResponse): string {
+  return JSON.stringify(
+    {
+      disclaimer: MANDATORY_DISCLAIMER,
+      summary: response.summary,
+      results: response.results,
+    },
+    null,
+    2,
+  );
+}
+
+export function downloadResultsJson(
+  response: BatchValidationResponse,
+  filename = `filesure-cin-llpin-results-${new Date().toISOString().slice(0, 10)}.json`,
+): void {
+  const jsonContent = buildResultsJson(response);
+  const blob = new Blob([jsonContent], {
+    type: "application/json;charset=utf-8;",
+  });
+  triggerBlobDownload(blob, filename);
 }
