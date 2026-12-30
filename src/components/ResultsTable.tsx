@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  ExternalLink,
   Eye,
   FileJson,
   FileSpreadsheet,
@@ -11,6 +12,10 @@ import {
   Search,
 } from "lucide-react";
 import type { EntityType, ValidationResult, ValidationStatus } from "../types";
+import {
+  getCompanyDirectoryUrl,
+  supportsExternalLookup,
+} from "../utils/externalLookup";
 import { ErrorList } from "./ErrorList";
 import { ResultCard } from "./ResultCard";
 import { EntityBadge, ValidationBadge } from "./ValidationBadge";
@@ -419,6 +424,21 @@ export function ResultsTable({
                               </>
                             )}
                           </button>
+                          {supportsExternalLookup(result) && (
+                            <a
+                              href={getCompanyDirectoryUrl(result.identifier)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Open external company profile for ${result.original}`}
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F294A] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+                            >
+                              <ExternalLink
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              Details
+                            </a>
+                          )}
                         </div>
                       </td>
                     </tr>

@@ -244,4 +244,79 @@ describe("App integration", () => {
     expect(screen.queryByText(/Exporting 1 filtered/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Showing 1–2 of 2 matching/i)).toBeInTheDocument();
   });
+
+  it("provides deterministic external company lookup links only for eligible identifiers", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+
+    render(<App />);
+
+    const textarea = screen.getByLabelText(
+      /Corporate identifiers \(one per line\)/i,
+    );
+    await user.type(textarea, "L17110MH1973PLC019786\nAAA-12AB");
+    await user.click(
+      screen.getByRole("button", { name: /Validate identifiers/i }),
+    );
+
+    const profileLinks = screen.getAllByRole("link", {
+      name: /Open external company profile for L17110MH1973PLC019786/i,
+    });
+    expect(profileLinks[0]).toHaveAttribute(
+      "href",
+      "https://www.tofler.in/company/L17110MH1973PLC019786",
+    );
+    expect(
+      screen.queryByRole("link", {
+        name: /Open external company profile for AAA-12AB/i,
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getAllByRole("button", {
+        name: /Inspect details for L17110MH1973PLC019786/i,
+      })[0],
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByRole("link", { name: /Company profile/i }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.tofler.in/company/L17110MH1973PLC019786",
+    );
+    expect(
+      within(dialog).getByRole("link", { name: /Find official website/i }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.google.com/search?udm=14&q=%22L17110MH1973PLC019786%22",
+    );
+
+    await user.click(
+      within(dialog).getByRole("button", { name: /Copy ID & open MCA/i }),
+    );
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://www.mca.gov.in/content/mca/global/en/mca/master-data/MDS.html",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(writeText).toHaveBeenCalledWith("L17110MH1973PLC019786");
+
+    await user.click(
+      within(dialog).getByRole("button", { name: /Close detail dialog/i }),
+    );
+    await user.click(
+      screen.getAllByRole("button", {
+        name: /Inspect details for AAA-12AB/i,
+      })[0],
+    );
+    const invalidDialog = screen.getByRole("dialog");
+    expect(
+      within(invalidDialog).queryByRole("link", { name: /Company profile/i }),
+    ).not.toBeInTheDocument();
+  });
 });

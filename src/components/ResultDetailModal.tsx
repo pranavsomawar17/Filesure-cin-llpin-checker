@@ -1,7 +1,23 @@
-import { AlertTriangle, Check, Copy, Info, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import {
+  AlertTriangle,
+  Building2,
+  Check,
+  Copy,
+  ExternalLink,
+  Globe,
+  Info,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { MANDATORY_DISCLAIMER } from "../constants/validationMessages";
 import type { ValidationResult } from "../types";
+import { copyTextToClipboard } from "../utils/clipboard";
+import {
+  getCompanyDirectoryUrl,
+  getWebSearchUrl,
+  MCA_MASTER_DATA_URL,
+  supportsExternalLookup,
+} from "../utils/externalLookup";
 import { ErrorList } from "./ErrorList";
 import { EntityBadge, ValidationBadge } from "./ValidationBadge";
 
@@ -20,8 +36,10 @@ export function ResultDetailModal({
 }: ResultDetailModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const [mcaCopied, setMcaCopied] = useState(false);
 
   useEffect(() => {
+    setMcaCopied(false);
     if (!result) {
       return;
     }
@@ -61,6 +79,17 @@ export function ResultDetailModal({
   if (!result) {
     return null;
   }
+
+  const canLookup = supportsExternalLookup(result);
+  const handleOpenMcaPortal = () => {
+    window.open(MCA_MASTER_DATA_URL, "_blank", "noopener,noreferrer");
+    void copyTextToClipboard(result.identifier).then((copied) => {
+      if (copied) {
+        setMcaCopied(true);
+        window.setTimeout(() => setMcaCopied(false), 2500);
+      }
+    });
+  };
 
   const cinSegments =
     result.entityType === "COMPANY" && result.identifier.length === 21
@@ -277,6 +306,58 @@ export function ResultDetailModal({
               <ErrorList issues={result.issues} />
             </div>
           </div>
+
+          {canLookup && (
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                External Company &amp; MCA Lookup
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Direct browser links using this {result.entityType === "LLP" ? "LLPIN" : "CIN"} — no AI or background API calls.
+              </p>
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                <a
+                  href={getCompanyDirectoryUrl(result.identifier)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+                >
+                  <Building2 className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
+                  <span>Company profile</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleOpenMcaPortal}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+                >
+                  {mcaCopied ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                      <span>Copied ID &amp; opened MCA</span>
+                    </>
+                  ) : (
+                    <>
+                      <ExternalLink className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
+                      <span>Copy ID &amp; open MCA</span>
+                    </>
+                  )}
+                </button>
+
+                <a
+                  href={getWebSearchUrl(result.identifier)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+                >
+                  <Globe className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
+                  <span>Find official website</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          )}
 
           <div className="flex items-start gap-2 rounded-lg bg-slate-100 px-3.5 py-2.5 text-xs text-slate-600">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />

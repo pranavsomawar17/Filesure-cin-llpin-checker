@@ -1,5 +1,9 @@
-import { Check, Copy, Eye } from "lucide-react";
+import { Check, Copy, ExternalLink, Eye } from "lucide-react";
 import type { ValidationResult } from "../types";
+import {
+  getCompanyDirectoryUrl,
+  supportsExternalLookup,
+} from "../utils/externalLookup";
 import { ErrorList } from "./ErrorList";
 import { EntityBadge, ValidationBadge } from "./ValidationBadge";
 
@@ -17,6 +21,7 @@ export function ResultCard({
   onInspect,
 }: ResultCardProps) {
   const isLlp = result.entityType === "LLP";
+  const canLookup = supportsExternalLookup(result);
 
   return (
     <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
@@ -119,6 +124,18 @@ export function ResultCard({
             </>
           )}
         </button>
+        {canLookup && (
+          <a
+            href={getCompanyDirectoryUrl(result.identifier)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open external company profile for ${result.original}`}
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-[#0F294A] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            Details
+          </a>
+        )}
       </div>
     </article>
   );
