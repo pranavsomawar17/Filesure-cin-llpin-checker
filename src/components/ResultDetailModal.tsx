@@ -310,8 +310,19 @@ export function ResultDetailModal({
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Validation Issues
             </h3>
-            <div className="mt-2 rounded-lg border border-slate-200 bg-white p-3.5">
-              <ErrorList issues={result.issues} />
+            <div
+              className={`mt-2 rounded-lg border p-3.5 ${
+                result.status === "UNRECOGNISED_CODE"
+                  ? "border-amber-200 bg-amber-50/50"
+                  : result.issues.length > 0
+                    ? "border-rose-200 bg-rose-50/40"
+                    : "border-slate-200 bg-white"
+              }`}
+            >
+              <ErrorList
+                issues={result.issues}
+                tone={result.status === "UNRECOGNISED_CODE" ? "warning" : "error"}
+              />
             </div>
           </div>
 

@@ -4,21 +4,13 @@ import {
   ChevronRight,
   Copy,
   Download,
-  ExternalLink,
-  Eye,
   FileJson,
   FileSpreadsheet,
   PlusCircle,
   Search,
 } from "lucide-react";
 import type { EntityType, ValidationResult, ValidationStatus } from "../types";
-import {
-  getCompanyDirectoryUrl,
-  supportsExternalLookup,
-} from "../utils/externalLookup";
-import { ErrorList } from "./ErrorList";
 import { ResultCard } from "./ResultCard";
-import { EntityBadge, ValidationBadge } from "./ValidationBadge";
 
 export type StatusFilterValue = "ALL" | ValidationStatus;
 export type EntityFilterValue = "ALL" | EntityType;
@@ -244,8 +236,8 @@ export function ResultsTable({
         </div>
       ) : (
         <>
-          {/* Mobile card layout (< 768px) */}
-          <div className="space-y-3 bg-slate-50 p-4 md:hidden">
+          {/* Unified responsive result cards */}
+          <div className="space-y-3 bg-slate-50/70 p-4 sm:p-5">
             {paginatedResults.map((result) => {
               const rowKey = getRowKey(result);
               return (
@@ -258,199 +250,6 @@ export function ResultsTable({
                 />
               );
             })}
-          </div>
-
-          {/* Tablet / Desktop table (>= 768px) */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                <tr>
-                  <th scope="col" className="px-4 py-3">
-                    #
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Identifier
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Status
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Entity
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Listing
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    State / UT
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Year
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Company type
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Issues
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {paginatedResults.map((result) => {
-                  const rowKey = getRowKey(result);
-                  const isLlp = result.entityType === "LLP";
-                  const isCopied = copiedKey === rowKey;
-
-                  return (
-                    <tr
-                      key={rowKey}
-                      className="align-top transition-colors hover:bg-slate-50/80"
-                    >
-                      <td className="px-4 py-3.5 text-xs tabular-nums text-slate-500">
-                        {result.lineNumber}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="font-mono text-xs font-semibold text-slate-900 break-all">
-                          {result.original}
-                        </div>
-                        {result.original !== result.identifier && (
-                          <div className="mt-0.5 font-mono text-[11px] text-slate-500 break-all">
-                            {result.identifier}
-                          </div>
-                        )}
-                        {(result.occurrenceCount ?? 1) > 1 && (
-                          <span className="mt-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800 ring-1 ring-indigo-200 tabular-nums">
-                            Duplicate ×{result.occurrenceCount}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <ValidationBadge
-                          status={result.status}
-                          isPartialDecoding={result.isPartialDecoding}
-                        />
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <EntityBadge entityType={result.entityType} />
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">
-                        {isLlp
-                          ? "Not applicable"
-                          : (result.listingStatus ?? "Unavailable")}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700">
-                        {isLlp ? (
-                          <span className="text-slate-500">Not applicable</span>
-                        ) : result.stateName ? (
-                          <div>
-                            <div className="font-medium text-slate-900">
-                              {result.stateName}
-                            </div>
-                            <div className="font-mono text-[11px] text-slate-500">
-                              {result.stateCode}
-                            </div>
-                          </div>
-                        ) : result.stateCode ? (
-                          <span className="font-medium text-amber-900">
-                            Unrecognised ({result.stateCode})
-                          </span>
-                        ) : (
-                          <span className="text-slate-500">Unavailable</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs tabular-nums text-slate-700 whitespace-nowrap">
-                        {isLlp
-                          ? "Not applicable"
-                          : (result.incorporationYear ?? "Unavailable")}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700">
-                        {isLlp ? (
-                          <span className="text-slate-500">Not applicable</span>
-                        ) : result.companyTypeName ? (
-                          <div>
-                            <div className="font-medium text-slate-900">
-                              {result.companyTypeCode}
-                            </div>
-                            <div className="max-w-[190px] text-[11px] text-slate-600">
-                              {result.companyTypeName}
-                            </div>
-                          </div>
-                        ) : result.companyTypeCode ? (
-                          <span className="font-medium text-amber-900">
-                            Unrecognised ({result.companyTypeCode})
-                          </span>
-                        ) : (
-                          <span className="text-slate-500">Unavailable</span>
-                        )}
-                      </td>
-                      <td className="max-w-xs px-4 py-3.5">
-                        {isLlp && result.isValid ? (
-                          <div className="space-y-1">
-                            <ErrorList issues={result.issues} compact />
-                            <p className="text-[11px] leading-snug text-slate-500">
-                              Does not encode state, year, listing, or type.
-                            </p>
-                          </div>
-                        ) : (
-                          <ErrorList issues={result.issues} compact />
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={(e) => onInspect(result, e.currentTarget)}
-                            aria-label={`Inspect details for ${result.original}`}
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
-                          >
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            Inspect
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onCopyRow(result)}
-                            aria-label={`Copy result for ${result.original}`}
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
-                          >
-                            {isCopied ? (
-                              <>
-                                <Check
-                                  className="h-3.5 w-3.5 text-emerald-700"
-                                  aria-hidden="true"
-                                />
-                                Copied
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                Copy
-                              </>
-                            )}
-                          </button>
-                          {supportsExternalLookup(result) && (
-                            <a
-                              href={getCompanyDirectoryUrl(result.identifier)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Open external company profile for ${result.original}`}
-                              className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F294A] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
-                            >
-                              <ExternalLink
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                              Details
-                            </a>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
           </div>
 
           {/* Pagination */}

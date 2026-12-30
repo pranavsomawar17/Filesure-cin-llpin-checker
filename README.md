@@ -1,42 +1,93 @@
 # FileSure CIN & LLPIN Checker
 
-A client-side web application for validating and decoding Indian **Corporate Identification Numbers (CIN)** and **Limited Liability Partnership Identification Numbers (LLPIN)**.
+A production-grade, 100% client-side web application for validating, diagnosing, and decoding Indian **Corporate Identification Numbers (CIN)** and **Limited Liability Partnership Identification Numbers (LLPIN)**.
 
-> **Important Notice:** Format validation only. This tool does not verify company existence, current registration status or official MCA records.
+Built for Chartered Accountants, Company Secretaries, legal teams, and compliance professionals who need fast, transparent bulk validation without sending sensitive client lists to external servers.
 
-## Key Capabilities
+**Live App:** [filesure-cin-llpin-checker-delta.vercel.app](https://filesure-cin-llpin-checker-delta.vercel.app/)
 
-- **Bulk Multiline & File Upload (`.xlsx`, `.csv`, `.tsv`, `.txt`, `.json`)**:
-  - Paste up to **5,000** non-empty identifiers per batch (up to 100 characters per line), or drag and drop / upload Excel workbooks (`.xlsx`), CSV (comma or semicolon), TSV, JSON (string or object arrays), and plain text (`.txt`, `.log`, `.md`, `.list`) files.
-  - Multi-sheet & multi-column spreadsheet uploads include automatic sheet/column detection plus inline **Sheet**, **Column**, and **First row is header** selectors.
-  - Preserves input order, line numbers, and raw inputs while deduplicating repeated normalized identifiers into a single entry (with occurrence count).
-- **21-Character CIN Validation & Decoding**:
-  - Validates listing status (`L` / `U`), 5-digit industry code (preserving leading zeroes without inferring NIC activity), 2-letter State/UT/RoC code, 4-digit incorporation year (`1850`–current year), 3-letter company type classification, and 6-digit ROC registration number (preserving leading zeroes).
-  - Supports canonical State/UT codes, transitional aliases (`OR`/`OD`, `UR`/`UT`/`UK`, `TG`/`TS`, `CT`/`CG`, `LA`/`LH`), and 2026 MCA RoC sub-jurisdiction codes (`DC`, `MR`, `ME`, `UW`, `WR`).
-  - Collects **all** applicable errors simultaneously and clearly labels partial decoded segments on invalid CINs (`Partial info`) without ever marking them valid.
-- **LLPIN Format Validation (`AAA-1234`)**:
-  - Validates 3 uppercase letters + hyphen + 4 digits (8 characters total) and reports exact structural errors (missing hyphen, wrong prefix/suffix lengths, invalid characters, internal spaces).
-  - Never decodes or fabricates listing status, industry code, state, incorporation year, or company type for LLPINs.
-- **Interactive Filtering, Inspection & Exports**:
-  - Clickable summary KPI cards (`Total submitted` / `Total unique`, `Valid`, `Invalid`, `Unrecognised codes`, `Companies (CIN)`, `LLPs (LLPIN)`, plus a conditional `Duplicates found` KPI card shown only when duplicates exist).
-  - Search, status/entity filters, detail modal inspection with a color-coded CIN segment breakdown and deterministic zero-AI external lookup links (`Company profile`, `Copy ID & open MCA`, `Find official website`), pagination (50 rows per page) for smooth 5,000-row performance, and responsive desktop table + mobile card layouts.
-  - Copy individual results or full batch summary, and export **CSV** (RFC 4180 + formula-injection safe), **Excel (`.xlsx`)** (two worksheets preserving leading zeroes), or **JSON** (automatically scoped to filtered rows when filters are active).
-- **Privacy & Security**: Runs 100% in the browser — zero backend, zero database, and no user input transmitted externally.
+> **Scope Disclaimer:** Format validation only. This tool does not verify company existence, current registration status or official MCA records.
+
+---
+
+## Highlights
+
+- **Bulk Paste & Spreadsheet Import (`.xlsx`, `.csv`, `.tsv`, `.txt`, `.json`)**
+  - Paste up to **5,000** non-empty identifiers per batch (100-character per-line guard) or drag and drop files up to **10 MB**.
+  - Automatic sheet and column detection for multi-sheet Excel workbooks and multi-column CSV/TSV/JSON files, with interactive **Sheet**, **Column**, and **First row is header** selectors.
+  - Yields to the event loop on larger batches (`>= 250` lines) and paginates results (50 cards per page) so large audits stay responsive.
+- **Exhaustive 21-Character CIN Validation & Decoding**
+  - Collects **all** segment-level structural, semantic, and reference-data errors in a single pass instead of stopping at the first error.
+  - Preserves leading zeroes on **5-digit NIC industry codes** and **6-digit RoC registration numbers** without fabricating unverified industry descriptions.
+  - Supports canonical State/UT codes, documented transitional variants (`OR`/`OD`, `UR`/`UT`/`UK`, `TG`/`TS`, `CT`/`CG`, `LA`/`LH`, `DD`/`DN`), and 2026 MCA RoC restructuring jurisdictions (`DC`, `MR`, `ME`, `UW`, `WR`).
+  - Explicitly distinguishes **Valid format**, **Invalid**, and **Unrecognised code**, and labels independently decoded fields on malformed CINs with **Partial info**.
+- **Strict LLPIN Separation (`AAA-1234`)**
+  - Validates the 8-character `AAA-1234` pattern and pinpoints exact formatting issues (missing hyphen, internal spaces, wrong prefix/suffix lengths, invalid characters).
+  - Never routes LLPINs through the CIN decoder or fabricates listing status, industry, state, incorporation year, or company type fields.
+- **Smart Deduplication & Conditional KPI**
+  - Automatically collapses duplicate normalized identifiers (trimmed, case-insensitive) into single result cards with a `Duplicate ×N` occurrence indicator and duplicate line numbers.
+  - Reveals the **Duplicates found** KPI card (and switches **Total submitted** → **Total unique**) if and only if duplicates exist in the batch.
+- **Interactive Filtering, Inspection & Zero-AI External Lookups**
+  - Clickable KPI cards, instant search (identifier, state, company type, year, or issue text), and status/entity dropdowns.
+  - Responsive, scannable result cards on both desktop and mobile, plus an accessible inspection modal with a visual segment breakdown.
+  - Deterministic browser-only reference links (`Company profile`, `Copy ID & open MCA`, `Find official website`) for valid and unrecognised-code identifiers—zero AI or background scraping.
+- **Formula-Safe Exports**
+  - Export full or currently filtered results as **CSV** (RFC 4180 compliant with CWE-1236 formula-injection neutralization), **Excel (`.xlsx`)** (two worksheets: `Results` and `Summary`, preserving leading zeroes), or **JSON**, or copy formatted single-row / batch summaries to the clipboard.
+
+---
+
+## CIN Structure Reference
+
+Every standard 21-character Indian CIN follows a fixed positional schema:
+
+| Position | Length | Segment | Rule Checked |
+| :---: | :---: | :--- | :--- |
+| `1` | `1` | **Listing Status** | `L` (Listed) or `U` (Unlisted) |
+| `2–6` | `5` | **Industry Code (NIC)** | 5 numeric digits (leading zeroes preserved) |
+| `7–8` | `2` | **State / UT or RoC Code** | Maintained MCA State, UT, transitional, or RoC code |
+| `9–12` | `4` | **Incorporation Year** | Plausible non-future calendar year (`1850` – current year) |
+| `13–15` | `3` | **Company Type** | `PLC`, `PTC`, `OPC`, `GOI`, `SGC`, `FLC`, `FTC`, `NPL`, `GAP`, `GAT`, `ULL`, `ULT` |
+| `16–21` | `6` | **RoC Registration No.** | 6 numeric digits (leading zeroes preserved) |
+
+---
+
+## Architecture Overview
+
+Validation and decoding logic live cleanly in pure TypeScript modules isolated from React UI components:
+
+```mermaid
+flowchart LR
+  Input["InputPanel / File Import\n(.xlsx, .csv, .tsv, .txt, .json)"] --> Norm["inputNormalizer.ts\nTrim, uppercase, line numbers, limits"]
+  Norm --> Proc["batchProcessor.ts\nDeduplicate normalized IDs & summarize"]
+  Proc --> Detect["identifierDetector.ts\nRoute CIN vs LLPIN vs Unknown"]
+  Detect -->|CIN| CinVal["cinValidator.ts + cinDecoder.ts\nMulti-error check & segment decode"]
+  Detect -->|LLPIN| LlpVal["llpinValidator.ts\nAAA-1234 structural check"]
+  Detect -->|Unknown| Unk["Invalid Length / Format Builder"]
+  CinVal --> UI["SummaryCards + ResultCard + ResultDetailModal\nFilter, inspect, copy, CSV / XLSX / JSON export"]
+  LlpVal --> UI
+  Unk --> UI
+```
+
+See [PRD.md](PRD.md), [RULES.md](RULES.md), and [ARCHITECTURE.md](ARCHITECTURE.md) for full product requirements, business rules, and design trade-offs.
+
+---
 
 ## Tech Stack
 
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide React
-- **Build & Tooling**: Vite, ESLint
-- **Testing**: Vitest, React Testing Library, jsdom
+- **UI & Styling**: React 19, TypeScript, Tailwind CSS v4, Lucide React
+- **Spreadsheets & Tooling**: Vite 7, `read-excel-file`, `write-excel-file`, ESLint
+- **Testing**: Vitest 3, React Testing Library, jsdom
 
-## Local Setup
+---
+
+## Local Development
 
 ### Prerequisites
 
 - Node.js `>= 20` (tested on `v22.23.4`)
 - npm `>= 10`
 
-### Install & Run
+### Run Locally
 
 ```bash
 npm install
@@ -46,7 +97,7 @@ npm run dev
 ### Verification Commands
 
 ```bash
-# Run unit and integration tests
+# Run all unit and React integration tests
 npm test
 
 # Type-check with TypeScript
@@ -59,56 +110,39 @@ npm run lint
 npm run build
 ```
 
-## GitHub Actions CI/CD
+---
 
-- **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml))**: Runs parallel `quality` (`typecheck` + `lint`), `test` (`vitest run`), and `security` (`npm audit --omit=dev --audit-level=high`) jobs, followed by `build` (`dist-bundle` artifact).
-- **CD ([.github/workflows/cd.yml](.github/workflows/cd.yml))**: Supports automated Vercel preview deployments on PRs and production deployments on `main` pushes using `--prebuilt` when `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` repository secrets are configured.
+## CI/CD & Deployment
 
-## Deployment on Vercel
+- **GitHub Actions CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): Runs `typecheck`, `lint`, `npm test`, `npm audit --omit=dev --audit-level=high`, and verifies the Vite production build (`dist/index.html`).
+- **GitHub Actions CD** ([`.github/workflows/cd.yml`](.github/workflows/cd.yml)): Builds with `--prebuilt` and deploys preview builds on pull requests and production releases on pushes to `main` when `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` secrets are configured.
+- **Static Vercel Deployment** ([`vercel.json`](vercel.json)): Zero backend or environment variables required (`npm run build` → `dist`).
 
-This is a static Vite + React application with no server-side dependencies.
+---
 
-1. Push this repository to GitHub.
-2. Import the repository in [Vercel](https://vercel.com/new).
-3. Keep the default Vite framework preset:
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-4. Deploy — all validation and CSV exports run locally in each user's browser.
-
-Or deploy directly via the Vercel CLI:
-
-```bash
-npx vercel --prod
-```
-
-## Project Structure
+## Repository Structure
 
 ```text
-├── .github/
-│   └── workflows/        # ci.yml (quality, tests, security, build) & cd.yml (Vercel deploy)
-├── ai-chats/             # Unedited AI conversation exports (.md)
-├── public/
-│   └── favicon.svg
+├── .github/workflows/    # CI (quality, tests, security, build) & Vercel CD pipelines
+├── ai-chats/             # Unedited Markdown export of AI coding conversations
+├── public/               # Static assets (favicon.svg)
 ├── src/
-│   ├── components/       # Header, InputPanel, SummaryCards, ResultsTable, ResultCard, ResultDetailModal, etc.
-│   ├── constants/        # Extensible stateCodes.ts, companyTypes.ts, validationMessages.ts
-│   ├── decoders/         # cinDecoder.ts
+│   ├── components/       # Header, InputPanel, SummaryCards, ResultsTable, ResultCard, ResultDetailModal, ValidationBadge, ErrorList, EmptyState
+│   ├── constants/        # Maintained stateCodes.ts, companyTypes.ts, and validationMessages.ts
+│   ├── decoders/         # Fixed-slice CIN segment extractor & partial-info decoder
 │   ├── types/            # Shared TypeScript interfaces
-│   ├── utils/            # batchProcessor.ts, clipboard.ts, csvExport.ts, delimitedParser.ts, excelExport.ts, externalLookup.ts, fileImport.ts
-│   ├── validators/       # inputNormalizer.ts, identifierDetector.ts, cinValidator.ts, llpinValidator.ts
-│   ├── App.tsx
-│   ├── index.css
-│   ├── main.tsx
-│   └── vite-env.d.ts
-├── tests/                # Unit and React integration tests (Vitest + Testing Library)
-├── ARCHITECTURE.md
-├── PRD.md
-├── RULES.md
-├── eslint.config.js
-├── index.html
+│   ├── utils/            # Batch processor, file/delimited parsers, CSV/XLSX/JSON exporters, clipboard & external lookup helpers
+│   └── validators/       # Input normalizer, type detector, CIN validator, LLPIN validator
+├── tests/                # Vitest unit & React Testing Library integration suites
+├── ARCHITECTURE.md       # System architecture & security notes
+├── PRD.md                # Product requirements document
+├── RULES.md              # Validation & engineering rules
 ├── package.json
-├── package-lock.json
-├── tsconfig.json
-├── vercel.json
-└── vite.config.ts
+└── vercel.json
 ```
+
+---
+
+## AI Conversation Logs
+
+Unedited conversation exports documenting prompting, architecture review, and debugging iterations are stored in [`ai-chats/`](ai-chats/antigravity-coding-session.md).

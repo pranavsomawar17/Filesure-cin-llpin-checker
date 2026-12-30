@@ -31,16 +31,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
-# Local assistant skills and tooling (not needed for submission/deployment)
-skills/
-.agent/
-.agents/
-.gemini/
-.gsd/
-GSD-STYLE.md
-PROJECT_RULES.md
-VERSION
-adapters/
-model_capabilities.yaml
-scripts/
+# Local demo recordings (not committed to git)
+.easyclip/
 
