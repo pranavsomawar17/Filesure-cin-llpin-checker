@@ -14,39 +14,45 @@ describe("batchProcessor", () => {
       companies: 0,
       llps: 0,
       unknown: 0,
+      duplicates: 0,
     });
 
     const whitespace = processBatch("   \n  \t \r\n ");
     expect(whitespace.results).toEqual([]);
     expect(whitespace.summary.total).toBe(0);
+    expect(whitespace.summary.duplicates).toBe(0);
   });
 
-  it("processes mixed CIN, LLPIN, duplicates, and malformed inputs in original order", () => {
+  it("deduplicates repeated CIN/LLPIN entries while preserving original order", () => {
     const input = [
       "L17110MH1973PLC019786",
       "u72900ka2020ptc134567",
       "AAA-1234",
-      "L17110MH1973PLC019786",
+      "  l17110mh1973plc019786  ",
       "U17110ZZ1973PLC019786",
       "ABC123",
     ].join("\n");
 
     const response = processBatch(input, 2026);
     expect(response.limitExceeded).toBe(false);
+    expect(response.submittedCount).toBe(6);
     expect(response.summary).toEqual({
-      total: 6,
-      valid: 4,
+      total: 5,
+      valid: 3,
       invalid: 2,
       unrecognised: 1,
-      companies: 4,
+      companies: 3,
       llps: 1,
       unknown: 1,
+      duplicates: 1,
     });
-    expect(response.results.map((r) => r.lineNumber)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(response.results.map((r) => r.lineNumber)).toEqual([1, 2, 3, 5, 6]);
+    expect(response.results[0].occurrenceCount).toBe(2);
+    expect(response.results[0].duplicateLineNumbers).toEqual([4]);
     expect(response.results[1].identifier).toBe("U72900KA2020PTC134567");
     expect(response.results[1].original).toBe("u72900ka2020ptc134567");
-    expect(response.results[4].status).toBe("UNRECOGNISED_CODE");
-    expect(response.results[5].entityType).toBe("UNKNOWN");
+    expect(response.results[3].status).toBe("UNRECOGNISED_CODE");
+    expect(response.results[4].entityType).toBe("UNKNOWN");
   });
 
   it("rejects individual lines longer than 100 chars without halting remaining rows", () => {
@@ -67,10 +73,12 @@ describe("batchProcessor", () => {
 
     const ok = processBatch(batch5000, 2026);
     expect(ok.limitExceeded).toBe(false);
-    expect(ok.summary.total).toBe(5000);
-    expect(ok.summary.valid).toBe(5000);
-    expect(ok.summary.companies).toBe(2500);
-    expect(ok.summary.llps).toBe(2500);
+    expect(ok.submittedCount).toBe(5000);
+    expect(ok.summary.total).toBe(2);
+    expect(ok.summary.valid).toBe(2);
+    expect(ok.summary.companies).toBe(1);
+    expect(ok.summary.llps).toBe(1);
+    expect(ok.summary.duplicates).toBe(4998);
 
     const over = processBatch(`${batch5000}\nAAA-9999`, 2026);
     expect(over.limitExceeded).toBe(true);

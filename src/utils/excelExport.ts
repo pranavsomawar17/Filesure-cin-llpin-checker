@@ -127,6 +127,14 @@ function buildExcelWorkbookData(response: BatchValidationResponse) {
     ],
     [{ type: String, value: "LLPs (LLPIN)" }, { type: Number, value: summary.llps }],
     [{ type: String, value: "Unknown" }, { type: Number, value: summary.unknown }],
+    ...(summary.duplicates > 0
+      ? [
+          [
+            { type: String, value: "Duplicates found" },
+            { type: Number, value: summary.duplicates },
+          ] satisfies Row,
+        ]
+      : []),
     [{ type: String, value: "" }, { type: String, value: "" }],
     [
       { type: String, value: "Disclaimer", fontWeight: "bold" as const },

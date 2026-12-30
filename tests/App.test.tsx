@@ -80,6 +80,9 @@ describe("App integration", () => {
     expect(within(summary).getByText("Invalid").parentElement).toHaveTextContent("1");
     expect(within(summary).getByText("Companies (CIN)").parentElement).toHaveTextContent("2");
     expect(within(summary).getByText("LLPs (LLPIN)").parentElement).toHaveTextContent("1");
+    expect(
+      within(summary).queryByText("Duplicates found"),
+    ).not.toBeInTheDocument();
 
     expect(screen.getAllByText("Maharashtra").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Partial info").length).toBeGreaterThanOrEqual(1);
@@ -318,5 +321,42 @@ describe("App integration", () => {
     expect(
       within(invalidDialog).queryByRole("link", { name: /Company profile/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("collapses duplicate entries into a single row and displays the Duplicates found KPI only when duplicates exist", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const textarea = screen.getByLabelText(
+      /Corporate identifiers \(one per line\)/i,
+    );
+    await user.type(
+      textarea,
+      "L17110MH1973PLC019786\nAAA-1234\n  l17110mh1973plc019786  ",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Validate identifiers/i }),
+    );
+
+    const summary = screen.getByRole("region", { name: /Validation summary/i });
+    expect(
+      within(summary).getByText("Total unique").parentElement,
+    ).toHaveTextContent("2");
+    expect(
+      within(summary).getByText("Duplicates found").parentElement,
+    ).toHaveTextContent("1");
+    expect(within(summary).getByText("Valid").parentElement).toHaveTextContent(
+      "2",
+    );
+    expect(
+      screen.getAllByText(/Duplicate ×2/i).length,
+    ).toBeGreaterThanOrEqual(1);
+
+    const dupCard = within(summary)
+      .getByText("Duplicates found")
+      .closest("button") as HTMLButtonElement;
+    await user.click(dupCard);
+
+    expect(screen.getByText(/Showing 1–1 of 1 matching/i)).toBeInTheDocument();
   });
 });

@@ -26,11 +26,16 @@ export function ResultCard({
   return (
     <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium tabular-nums text-slate-500">
             Line {result.lineNumber}
           </span>
           <EntityBadge entityType={result.entityType} />
+          {(result.occurrenceCount ?? 1) > 1 && (
+            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800 ring-1 ring-indigo-200 tabular-nums">
+              Duplicate ×{result.occurrenceCount}
+            </span>
+          )}
         </div>
         <ValidationBadge
           status={result.status}

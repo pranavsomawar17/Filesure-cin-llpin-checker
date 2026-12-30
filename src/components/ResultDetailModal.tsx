@@ -121,8 +121,16 @@ export function ResultDetailModal({
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500">
-              Line {result.lineNumber} inspection
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
+              <span>Line {result.lineNumber} inspection</span>
+              {result.duplicateLineNumbers &&
+                result.duplicateLineNumbers.length > 0 && (
+                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800 ring-1 ring-indigo-200">
+                    Duplicate ×{result.occurrenceCount} (also on{" "}
+                    {result.duplicateLineNumbers.length === 1 ? "line" : "lines"}{" "}
+                    {result.duplicateLineNumbers.join(", ")})
+                  </span>
+                )}
             </div>
             <h2
               id="detail-modal-title"

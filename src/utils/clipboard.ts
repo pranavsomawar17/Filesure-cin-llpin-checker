@@ -38,6 +38,12 @@ export function formatResultForClipboard(result: ValidationResult): string {
     lines.push(`Details: ${result.llpinExplanation}`);
   }
 
+  if (result.duplicateLineNumbers && result.duplicateLineNumbers.length > 0) {
+    lines.push(
+      `Occurrences: ${result.occurrenceCount ?? result.duplicateLineNumbers.length + 1} (lines ${[result.lineNumber, ...result.duplicateLineNumbers].join(", ")})`,
+    );
+  }
+
   if (result.issues.length > 0) {
     lines.push("Issues:");
     for (const issue of result.issues) {
@@ -53,9 +59,11 @@ export function formatBatchSummaryForClipboard(
   response: BatchValidationResponse,
 ): string {
   const { summary } = response;
+  const duplicateSuffix =
+    summary.duplicates > 0 ? ` | Duplicates Found: ${summary.duplicates}` : "";
   const header = [
     `FileSure CIN & LLPIN Validation Summary`,
-    `Total: ${summary.total} | Valid: ${summary.valid} | Invalid: ${summary.invalid} (Unrecognised Codes: ${summary.unrecognised}) | Companies: ${summary.companies} | LLPs: ${summary.llps} | Unknown: ${summary.unknown}`,
+    `Total: ${summary.total} | Valid: ${summary.valid} | Invalid: ${summary.invalid} (Unrecognised Codes: ${summary.unrecognised}) | Companies: ${summary.companies} | LLPs: ${summary.llps} | Unknown: ${summary.unknown}${duplicateSuffix}`,
     `Disclaimer: ${MANDATORY_DISCLAIMER}`,
     "",
   ];

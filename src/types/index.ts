@@ -45,6 +45,8 @@ export interface ValidationIssue {
 
 export interface ValidationResult {
   lineNumber: number;
+  occurrenceCount?: number;
+  duplicateLineNumbers?: number[];
   identifier: string;
   original: string;
   entityType: EntityType;
@@ -73,6 +75,7 @@ export interface BatchSummary {
   companies: number;
   llps: number;
   unknown: number;
+  duplicates: number;
 }
 
 export interface BatchValidationResponse {

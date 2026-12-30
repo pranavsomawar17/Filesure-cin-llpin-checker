@@ -36,7 +36,8 @@ function buildUnknownResult(
 }
 
 /**
- * Processes multiline identifier input sequentially in original order and
+ * Processes multiline identifier input sequentially in original order,
+ * deduplicates repeated normalized identifiers into single entries, and
  * computes summary counts. Enforces per-line and 5,000-line batch limits.
  */
 export function processBatch(
@@ -56,6 +57,7 @@ export function processBatch(
         companies: 0,
         llps: 0,
         unknown: 0,
+        duplicates: 0,
       },
       batchError: normalizedBatch.batchError,
       limitExceeded: true,
@@ -64,6 +66,7 @@ export function processBatch(
   }
 
   const results: ValidationResult[] = [];
+  const seenByNormalized = new Map<string, ValidationResult>();
   const summary: BatchSummary = {
     total: 0,
     valid: 0,
@@ -72,9 +75,20 @@ export function processBatch(
     companies: 0,
     llps: 0,
     unknown: 0,
+    duplicates: 0,
   };
 
   for (const item of normalizedBatch.items) {
+    const existing = seenByNormalized.get(item.normalized);
+    if (existing) {
+      existing.occurrenceCount = (existing.occurrenceCount ?? 1) + 1;
+      existing.duplicateLineNumbers = existing.duplicateLineNumbers
+        ? [...existing.duplicateLineNumbers, item.lineNumber]
+        : [item.lineNumber];
+      summary.duplicates += 1;
+      continue;
+    }
+
     let result: ValidationResult;
 
     if (item.exceedsMaxLength) {
@@ -104,6 +118,8 @@ export function processBatch(
       }
     }
 
+    result.occurrenceCount = 1;
+    seenByNormalized.set(item.normalized, result);
     results.push(result);
     summary.total += 1;
 

@@ -320,6 +320,11 @@ export function ResultsTable({
                             {result.identifier}
                           </div>
                         )}
+                        {(result.occurrenceCount ?? 1) > 1 && (
+                          <span className="mt-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800 ring-1 ring-indigo-200 tabular-nums">
+                            Duplicate ×{result.occurrenceCount}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5">
                         <ValidationBadge

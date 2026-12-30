@@ -72,6 +72,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>("ALL");
   const [entityFilter, setEntityFilter] = useState<EntityFilterValue>("ALL");
+  const [duplicatesOnly, setDuplicatesOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedResult, setSelectedResult] = useState<ValidationResult | null>(
     null,
@@ -116,6 +117,7 @@ export default function App() {
       setSearchQuery("");
       setStatusFilter("ALL");
       setEntityFilter("ALL");
+      setDuplicatesOnly(false);
 
       if (batchResult.limitExceeded) {
         setResponse(null);
@@ -128,8 +130,12 @@ export default function App() {
       }
 
       setResponse(batchResult);
+      const duplicateNote =
+        batchResult.summary.duplicates > 0
+          ? ` (${batchResult.summary.duplicates} duplicates collapsed)`
+          : "";
       setAnnouncement(
-        `Validated ${batchResult.summary.total} identifiers: ${batchResult.summary.valid} valid, ${batchResult.summary.invalid} invalid.`,
+        `Validated ${batchResult.summary.total} identifiers${duplicateNote}: ${batchResult.summary.valid} valid, ${batchResult.summary.invalid} invalid.`,
       );
       window.setTimeout(() => {
         if (typeof resultsSectionRef.current?.scrollIntoView === "function") {
@@ -161,6 +167,7 @@ export default function App() {
     setSearchQuery("");
     setStatusFilter("ALL");
     setEntityFilter("ALL");
+    setDuplicatesOnly(false);
     setCurrentPage(1);
     setSelectedResult(null);
     setAnnouncement("Cleared input and validation results.");
@@ -329,6 +336,9 @@ export default function App() {
       if (entityFilter !== "ALL" && item.entityType !== entityFilter) {
         return false;
       }
+      if (duplicatesOnly && (item.occurrenceCount ?? 1) <= 1) {
+        return false;
+      }
       if (!query) {
         return true;
       }
@@ -347,7 +357,7 @@ export default function App() {
         .toLowerCase();
       return haystack.includes(query);
     });
-  }, [response, searchQuery, statusFilter, entityFilter]);
+  }, [response, searchQuery, statusFilter, entityFilter, duplicatesOnly]);
 
   const totalPages = Math.max(
     1,
@@ -379,6 +389,7 @@ export default function App() {
     setSearchQuery("");
     setStatusFilter("ALL");
     setEntityFilter("ALL");
+    setDuplicatesOnly(false);
     setCurrentPage(1);
   }, []);
 
@@ -415,12 +426,18 @@ export default function App() {
   const isFiltered =
     statusFilter !== "ALL" ||
     entityFilter !== "ALL" ||
+    duplicatesOnly ||
     searchQuery.trim().length > 0;
 
   const handleSelectSummaryCard = useCallback(
-    (nextStatus: StatusFilterValue, nextEntity: EntityFilterValue) => {
+    (
+      nextStatus: StatusFilterValue,
+      nextEntity: EntityFilterValue,
+      nextDuplicatesOnly = false,
+    ) => {
       setStatusFilter(nextStatus);
       setEntityFilter(nextEntity);
+      setDuplicatesOnly(nextDuplicatesOnly);
       setCurrentPage(1);
     },
     [],
@@ -530,6 +547,7 @@ export default function App() {
               summary={response.summary}
               statusFilter={statusFilter}
               entityFilter={entityFilter}
+              duplicatesOnly={duplicatesOnly}
               onSelectCard={handleSelectSummaryCard}
             />
             <ResultsTable
