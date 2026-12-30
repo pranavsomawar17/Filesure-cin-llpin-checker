@@ -87,8 +87,13 @@ cinDecoder               |                      |
 3. Project Folder Structure
 CIN Checker/
 |
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── cd.yml
+|
 ├── public/
-|   └── favicon.svg
+│   └── favicon.svg
 |
 ├── src/
 |   |
@@ -118,18 +123,24 @@ CIN Checker/
 |   |   └── validationMessages.ts
 |   |
 |   ├── utils/
-|   |   ├── csvExport.ts
+|   |   ├── batchProcessor.ts
 |   |   ├── clipboard.ts
-|   |   └── batchProcessor.ts
+|   |   ├── csvExport.ts
+|   |   ├── delimitedParser.ts
+|   |   ├── excelExport.ts
+|   |   ├── externalLookup.ts
+|   |   └── fileImport.ts
 |   |
 |   ├── types/
 |   |   └── index.ts
 |   |
 |   ├── App.tsx
 |   ├── main.tsx
-|   └── index.css
+|   ├── index.css
+|   └── vite-env.d.ts
 |
 ├── tests/
+|   ├── setup.ts
 |   ├── inputNormalizer.test.ts
 |   ├── identifierDetector.test.ts
 |   ├── cinValidator.test.ts
@@ -137,9 +148,9 @@ CIN Checker/
 |   ├── cinDecoder.test.ts
 |   ├── batchProcessor.test.ts
 |   ├── csvExport.test.ts
+|   ├── fileImportExport.test.ts
 |   └── App.test.tsx
 |
-├── docs/
 ├── ai-chats/
 |
 ├── .gitignore
@@ -149,8 +160,10 @@ CIN Checker/
 ├── RULES.md
 ├── README.md
 ├── package.json
+├── package-lock.json
 ├── tsconfig.json
 ├── eslint.config.js
+├── vercel.json
 └── vite.config.ts
 
 4. Core Modules

@@ -9,7 +9,7 @@ A client-side web application for validating and decoding Indian **Corporate Ide
 - **Bulk Multiline & File Upload (`.xlsx`, `.csv`, `.tsv`, `.txt`, `.json`)**:
   - Paste up to **5,000** non-empty identifiers per batch (up to 100 characters per line), or drag and drop / upload Excel workbooks (`.xlsx`), CSV (comma or semicolon), TSV, JSON (string or object arrays), and plain text (`.txt`, `.log`, `.md`, `.list`) files.
   - Multi-sheet & multi-column spreadsheet uploads include automatic sheet/column detection plus inline **Sheet**, **Column**, and **First row is header** selectors.
-  - Preserves input order, line numbers, raw inputs, and duplicate rows.
+  - Preserves input order, line numbers, and raw inputs while deduplicating repeated normalized identifiers into a single entry (with occurrence count).
 - **21-Character CIN Validation & Decoding**:
   - Validates listing status (`L` / `U`), 5-digit industry code (preserving leading zeroes without inferring NIC activity), 2-letter State/UT/RoC code, 4-digit incorporation year (`1850`–current year), 3-letter company type classification, and 6-digit ROC registration number (preserving leading zeroes).
   - Supports canonical State/UT codes, transitional aliases (`OR`/`OD`, `UR`/`UT`/`UK`, `TG`/`TS`, `CT`/`CG`, `LA`/`LH`), and 2026 MCA RoC sub-jurisdiction codes (`DC`, `MR`, `ME`, `UW`, `WR`).
@@ -18,9 +18,9 @@ A client-side web application for validating and decoding Indian **Corporate Ide
   - Validates 3 uppercase letters + hyphen + 4 digits (8 characters total) and reports exact structural errors (missing hyphen, wrong prefix/suffix lengths, invalid characters, internal spaces).
   - Never decodes or fabricates listing status, industry code, state, incorporation year, or company type for LLPINs.
 - **Interactive Filtering, Inspection & Exports**:
-  - Summary counters (total, valid, invalid, unrecognised codes, companies, LLPs).
-  - Search, status/entity filters, detail modal inspection, pagination (50 rows per page) for smooth 5,000-row performance, and responsive desktop table + mobile card layouts.
-  - Copy individual results or full batch summary, and export **CSV** (RFC 4180 + formula-injection safe), **Excel (`.xlsx`)** (two worksheets preserving leading zeroes), or **JSON**.
+  - Clickable summary KPI cards (`Total submitted` / `Total unique`, `Valid`, `Invalid`, `Unrecognised codes`, `Companies (CIN)`, `LLPs (LLPIN)`, plus a conditional `Duplicates found` KPI card shown only when duplicates exist).
+  - Search, status/entity filters, detail modal inspection with a color-coded CIN segment breakdown and deterministic zero-AI external lookup links (`Company profile`, `Copy ID & open MCA`, `Find official website`), pagination (50 rows per page) for smooth 5,000-row performance, and responsive desktop table + mobile card layouts.
+  - Copy individual results or full batch summary, and export **CSV** (RFC 4180 + formula-injection safe), **Excel (`.xlsx`)** (two worksheets preserving leading zeroes), or **JSON** (automatically scoped to filtered rows when filters are active).
 - **Privacy & Security**: Runs 100% in the browser — zero backend, zero database, and no user input transmitted externally.
 
 ## Tech Stack
@@ -84,6 +84,9 @@ npx vercel --prod
 ## Project Structure
 
 ```text
+├── .github/
+│   └── workflows/        # ci.yml (quality, tests, security, build) & cd.yml (Vercel deploy)
+├── ai-chats/             # Unedited AI conversation exports (.md)
 ├── public/
 │   └── favicon.svg
 ├── src/
@@ -91,10 +94,21 @@ npx vercel --prod
 │   ├── constants/        # Extensible stateCodes.ts, companyTypes.ts, validationMessages.ts
 │   ├── decoders/         # cinDecoder.ts
 │   ├── types/            # Shared TypeScript interfaces
-│   ├── utils/            # batchProcessor.ts, csvExport.ts, clipboard.ts
-│   └── validators/       # inputNormalizer.ts, identifierDetector.ts, cinValidator.ts, llpinValidator.ts
-├── tests/                # Unit and React integration tests (Vitest)
-├── PRD.md
+│   ├── utils/            # batchProcessor.ts, clipboard.ts, csvExport.ts, delimitedParser.ts, excelExport.ts, externalLookup.ts, fileImport.ts
+│   ├── validators/       # inputNormalizer.ts, identifierDetector.ts, cinValidator.ts, llpinValidator.ts
+│   ├── App.tsx
+│   ├── index.css
+│   ├── main.tsx
+│   └── vite-env.d.ts
+├── tests/                # Unit and React integration tests (Vitest + Testing Library)
 ├── ARCHITECTURE.md
-└── RULES.md
+├── PRD.md
+├── RULES.md
+├── eslint.config.js
+├── index.html
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── vercel.json
+└── vite.config.ts
 ```
