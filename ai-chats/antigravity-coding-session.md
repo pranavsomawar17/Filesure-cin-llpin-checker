@@ -1160,3 +1160,67 @@ also update the git readme make it presentable
 
 
 ---
+
+### Assistant Response (`2026-12-30T11:16:20Z`, step 818)
+
+*Tools invoked before this reply:* `update_focus` ×2, `run_command` ×15, `read_file` ×26, `update_steps` ×4, `edit_file` ×8, `write_file` ×2
+
+Running the full test suite (`npm test`), typecheck, lint, and production build before visual inspection and deployment.
+
+---
+
+### Assistant Response (`2026-12-30T11:16:38Z`, step 825)
+
+*Tools invoked before this reply:* `update_focus`, `run_command`, `invoke_subagent`
+
+Waiting for the browser verification subagent to inspect the redesigned result cards across desktop (`1280×800`) and mobile (`375×812`) viewports.
+
+---
+
+### Assistant Response (`2026-12-30T11:30:14Z`, step 851)
+
+*Tools invoked before this reply:* `manage_task`, `read_file` ×5, `edit_file` ×2, `update_focus` ×3, `run_command` ×3, `call_mcp_tool`, `schedule`
+
+Committed the updates locally (`8c1e165`) and triggered a new Vercel production deployment (`dpl_8pm8MgQApYLkVUyUc3ukAzQRyrwb`). Waiting for the build to complete so I can verify the live URL.
+
+---
+
+### Assistant Response (`2026-12-30T11:30:59Z`, step 860)
+
+*Tools invoked before this reply:* `update_focus`, `call_mcp_tool` ×2, `run_command`, `update_steps`
+
+All four items have been completed, committed locally (`8c1e165` on `main`), and deployed to Vercel:
+
+### 1. Result Card Layout & Readability Redesign
+Replaced the cramped 10-column desktop table with unified, responsive horizontal result cards ([ResultCard.tsx](file:///home/bolt/Projects/CIN%20Checker/src/components/ResultCard.tsx), [ResultsTable.tsx](file:///home/bolt/Projects/CIN%20Checker/src/components/ResultsTable.tsx)):
+- **Header strip**: Line number pill, full identifier (`break-words` for normal 21-char CINs so identifiers don't split across 3 lines; `break-all` only beyond 28 characters), non-wrapping status/entity/duplicate badges ([ValidationBadge.tsx](file:///home/bolt/Projects/CIN%20Checker/src/components/ValidationBadge.tsx)), and aligned `Inspect`, `Copy`, and `Details` actions.
+- **Spacious metadata bar**: Proportional 12-column desktop / 6-column tablet / 2-column mobile grid displaying **Listing**, **Year**, **State / UT**, **Company type**, and **NIC & RoC Reg. No.** without cramped columns or `"Unavailable"` overlaps.
+- **Full-width validation issues panel** ([ErrorList.tsx](file:///home/bolt/Projects/CIN%20Checker/src/components/ErrorList.tsx), [ResultDetailModal.tsx](file:///home/bolt/Projects/CIN%20Checker/src/components/ResultDetailModal.tsx)): Non-wrapping field pills (`Company type`, `State/UT`, etc.), full-width error descriptions instead of a skinny side column, and amber warning styling for `UNRECOGNISED_CODE` rows.
+
+### 2. Project Folder Cleanup
+- **Removed GSD & assistant scaffolding**: Deleted `.gsd/`, `GSD-STYLE.md`, `PROJECT_RULES.md`, `VERSION`, `model_capabilities.yaml`, `.agent/`, `.agents/`, `.gemini/`, `adapters/`, `scripts/`, `skills/`, and the empty `docs/` directory.
+- **Preserved required files & local recordings**: Kept [PRD.md](file:///home/bolt/Projects/CIN%20Checker/PRD.md), [ARCHITECTURE.md](file:///home/bolt/Projects/CIN%20Checker/ARCHITECTURE.md), [RULES.md](file:///home/bolt/Projects/CIN%20Checker/RULES.md), and [README.md](file:///home/bolt/Projects/CIN%20Checker/README.md). Added `.easyclip/` to [.gitignore](file:///home/bolt/Projects/CIN%20Checker/.gitignore) so your local EasyClip video recordings stay safe on disk without polluting git.
+
+### 3. Verbatim AI Chat Export (`ai-chats/`)
+- Exported the unedited IDE conversation log deterministically from `transcript_full.jsonl` into [antigravity-coding-session.md](file:///home/bolt/Projects/CIN%20Checker/ai-chats/antigravity-coding-session.md) (86 KB, covering user turns 1–21 and assistant responses verbatim without AI rewriting), and removed `ai-chats/.gitkeep`.
+- **Action to check**: Open [antigravity-coding-session.md](file:///home/bolt/Projects/CIN%20Checker/ai-chats/antigravity-coding-session.md) to confirm it matches your expectations, and if you also used ChatGPT or Claude.ai outside the editor for any research, save those Markdown exports in `ai-chats/` too.
+
+### 4. Polished README, Verification & Live Vercel Deployment
+- Rewrote [README.md](file:///home/bolt/Projects/CIN%20Checker/README.md) with live app link, scope disclaimer, feature summary, 21-character CIN structure table, Mermaid architecture diagram, tech stack, CI/CD summary, and cleaned repository tree.
+- **Automated checks**: `npm test` (**9 test files, 49 tests passed**), `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm run build` (`dist/` built cleanly).
+- **Live visual browser inspection**: **Not verified** — Chrome DevTools MCP reported `DevToolsActivePort` missing (Chrome remote debugging was not active).
+- **Vercel deployment**: `dpl_8pm8MgQApYLkVUyUc3ukAzQRyrwb` (`readyState: "READY"`) — verified live at https://filesure-cin-llpin-checker-delta.vercel.app/ (`HTTP 200 OK`).
+
+### Next Step for You
+Push your latest local commit (`8c1e165`) to GitHub when ready (`origin/main` is currently at `33da67e`):
+```bash
+git push -u origin main
+```
+
+---
+
+## User Turn 22 (`2026-12-30T18:33:57Z`, step 861)
+
+update the readme add tech stack cards and  remove unecessory part like repo structure , ci/cd , prerequisits ,add only things which are needed to present
+
+---
