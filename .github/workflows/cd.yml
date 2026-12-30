@@ -32,6 +32,7 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Automated Vercel deploy skipped — add VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID in GitHub Actions Secrets."
             echo "Vercel secrets not configured; skipping automated CD." >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -76,7 +77,7 @@ jobs:
           cache: npm
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@41
+        run: npm install --global vercel@latest
 
       - name: Pull Vercel preview environment
         run: vercel pull --yes --environment=preview
@@ -110,7 +111,7 @@ jobs:
           cache: npm
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@41
+        run: npm install --global vercel@latest
 
       - name: Pull Vercel production environment
         run: vercel pull --yes --environment=production
