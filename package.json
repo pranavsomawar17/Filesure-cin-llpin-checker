@@ -2,6 +2,7 @@
   "name": "filesure-cin-llpin-checker",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "description": "Format validator and decoder for Indian Corporate Identification Numbers (CIN) and Limited Liability Partnership Identification Numbers (LLPIN).",
   "type": "module",
   "scripts": {

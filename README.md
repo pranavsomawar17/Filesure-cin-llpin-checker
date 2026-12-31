@@ -108,7 +108,7 @@ flowchart LR
   Unk --> UI
 ```
 
-**Submission Documents:** [Product Requirements (`PRD.md`)](PRD.md) · [Business Rules (`RULES.md`)](RULES.md) · [System Architecture (`ARCHITECTURE.md`)](ARCHITECTURE.md) · [AI Chat History (`ai-chats/`)](ai-chats/antigravity-coding-session.md)
+**Submission Documents:** [Product Requirements (`PRD.md`)](ai-chats/PRD.md) · [Business Rules (`RULES.md`)](ai-chats/RULES.md) · [System Architecture (`ARCHITECTURE.md`)](ai-chats/ARCHITECTURE.md) · [AI Chat History (`ai-chats/`)](ai-chats/antigravity-coding-session.md)
 
 ---
 
@@ -119,3 +119,9 @@ npm install
 npm run dev      # Start local dev server
 npm test         # Run Vitest unit & integration suite
 ```
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).
